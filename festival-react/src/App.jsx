@@ -1,131 +1,109 @@
-import { useState } from "react";
-import { conciertos } from "./data/conciertos";
-import {
-  hora,
-  motivoRechazo,
-  minutosTotales,
-  registrarResumenAgenda,
-} from "./utils/agenda";
-import Cabecera from "./Cabecera";
-import ConciertoCard from "./ConciertoCard";
-import "./App.css";
+import { useState } from 'react';
+import { conciertos } from './data/conciertos';
+import { filtrar, agregar, quitar, hora, minutosTotales } from './utils/agenda';
+import './App.css';
+
+function Cartel({ items, onAgregar }) {
+  return (
+    <section className="panel">
+      <h2>Cartel ({items.length})</h2>
+      {items.length === 0 ? (
+        <p className="vacio">No hay conciertos con ese filtro</p>
+      ) : (
+        <ul className="lista">
+          {items.map(c => (
+            <li key={c.id} className="item">
+              <div className="info">
+                <strong>{c.artista}</strong>
+                <span className="meta">{hora(c.inicio)} · {c.genero}</span>
+              </div>
+              <button type="button" onClick={() => onAgregar(c)}>
+                Añadir
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 export default function App() {
-  const [busqueda, setBusqueda] = useState("");
-  const [genero, setGenero] = useState("todos");
+  const [texto, setTexto] = useState('');
+  const [genero, setGenero] = useState('todos');
+  const [consulta, setConsulta] = useState({ texto: '', genero: 'todos' });
   const [agenda, setAgenda] = useState([]);
-  const [mensaje, setMensaje] = useState("");
+  const [mensaje, setMensaje] = useState('');
 
-  const filtrados = conciertos.filter((c) => {
-    const coincideArtista = c.artista
-      .toLowerCase()
-      .includes(busqueda.trim().toLowerCase());
-    const coincideGenero = genero === "todos" || c.genero === genero;
-    return coincideArtista && coincideGenero;
-  });
+  const generos = [...new Set(conciertos.map(c => c.genero))];
+  const cartel = filtrar(conciertos, consulta.texto, consulta.genero);
 
-  const conciertosOrdenados = [...filtrados].sort((a, b) => a.inicio - b.inicio);
-
-  const totalMostrados = conciertosOrdenados.length;
-  const totalMinutos = minutosTotales(agenda);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setMensaje(`Búsqueda aplicada: "${busqueda || "todos"}" en genero "${genero}".`);
-  };
-
-  const handleAgregar = (concierto) => {
-    const error = motivoRechazo(agenda, concierto);
-
-    if (error !== null) {
-      setMensaje(`Rechazado: ${error}`);
-      return;
-    }
-
-    const nuevaAgenda = [...agenda, concierto];
-    setAgenda(nuevaAgenda);
-    setMensaje(`Añadido "${concierto.artista}" a tu agenda.`);
-    registrarResumenAgenda(nuevaAgenda);
-  };
-
-  const handleQuitar = (id) => {
-    const nuevaAgenda = agenda.filter((c) => c.id !== id);
-    setAgenda(nuevaAgenda);
-    setMensaje(`Concierto #${id} eliminado de tu agenda.`);
-    registrarResumenAgenda(nuevaAgenda);
-  };
+  function seleccionar(concierto) {
+    const resultado = agregar(agenda, concierto);
+    setAgenda(resultado.agenda);
+    setMensaje(resultado.mensaje);
+  }
 
   return (
-    <div style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem" }}>
-      <Cabecera
-        totalDisponibles={totalMostrados}
-        totalAgenda={agenda.length}
-        totalMinutos={totalMinutos}
-      />
+    <main className="contenedor">
+      <h1>Festival React</h1>
 
-      {}
       <form
-        onSubmit={handleSubmit}
-        style={{ display: "flex", gap: "0.75rem", marginBottom: "1rem", flexWrap: "wrap" }}
+        className="filtros"
+        onSubmit={e => {
+          e.preventDefault();
+          setConsulta({ texto, genero });
+        }}
       >
-        <input
-          type="text"
-          placeholder="Buscar por artista (ej. BRUMA)..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-        />
+        <label>
+          Artista
+          <input
+            value={texto}
+            onChange={e => setTexto(e.target.value)}
+            placeholder="Buscar artista..."
+          />
+        </label>
 
-        <select value={genero} onChange={(e) => setGenero(e.target.value)}>
-          <option value="todos">Todos los generos</option>
-          <option value="indie">Indie</option>
-          <option value="rock">Rock</option>
-          <option value="electronica">Electronica</option>
-          <option value="pop">Pop</option>
-        </select>
+        <label>
+          Género
+          <select value={genero} onChange={e => setGenero(e.target.value)}>
+            <option value="todos">Todos</option>
+            {generos.map(g => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+          </select>
+        </label>
 
-        <button type="submit">Aplicar filtro</button>
+        <button type="submit">Consultar</button>
       </form>
 
-      {mensaje && (
-        <p style={{ padding: "0.75rem", background: "#f0f4ff", borderRadius: "6px" }}>
-          {mensaje}
-        </p>
-      )}
+      <Cartel items={cartel} onAgregar={seleccionar} />
 
-      <section>
-        <h2>Cartel ({totalMostrados})</h2>
-        {conciertosOrdenados.length === 0 ? (
-          <p>No hay conciertos que coincidan con los filtros.</p>
-        ) : (
-          conciertosOrdenados.map((concierto) => (
-            <ConciertoCard
-              key={concierto.id}
-              concierto={concierto}
-              enAgenda={agenda.some((item) => item.id === concierto.id)}
-              onAgregar={handleAgregar}
-              onQuitar={handleQuitar}
-            />
-          ))
-        )}
-      </section>
-
-      <section style={{ marginTop: "2rem" }}>
-        <h2>Mi Agenda ({agenda.length} · {totalMinutos} min)</h2>
+      <section className="panel">
+        <h2>Mi agenda · {minutosTotales(agenda)} min</h2>
+        {mensaje && <p className="mensaje">{mensaje}</p>}
         {agenda.length === 0 ? (
-          <p>Aun no has añadido conciertos.</p>
+          <p className="vacio">Todavía no has añadido ningún concierto</p>
         ) : (
-          <ul>
-            {[...agenda]
-              .sort((a, b) => a.inicio - b.inicio)
-              .map((c) => (
-                <li key={c.id} style={{ marginBottom: "0.5rem" }}>
-                  <strong>{c.artista}</strong> ({hora(c.inicio)} - {hora(c.fin)}){" "}
-                  <button onClick={() => handleQuitar(c.id)}>Quitar</button>
-                </li>
-              ))}
+          <ul className="lista">
+            {agenda.map(c => (
+              <li key={c.id} className="item">
+                <div className="info">
+                  <strong>{c.artista}</strong>
+                  <span className="meta">{hora(c.inicio)} · {c.genero}</span>
+                </div>
+                <button
+                  type="button"
+                  className="quitar"
+                  onClick={() => setAgenda(actual => quitar(actual, c.id))}
+                >
+                  Quitar
+                </button>
+              </li>
+            ))}
           </ul>
         )}
       </section>
-    </div>
+    </main>
   );
 }
