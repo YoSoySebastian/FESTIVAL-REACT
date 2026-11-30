@@ -1,8 +1,11 @@
-export default function Cabecera() {
+export default function Cabecera({ totalDisponibles, totalAgenda, totalMinutos }) {
   return (
-    <header className="cabecera">
-      <h1>Festival React 2026</h1>
-      <p>Primer cartel de actuaciones</p>
+    <header style={{ marginBottom: "1.5rem", borderBottom: "1px solid #ccc", paddingBottom: "1rem" }}>
+      <h1>Festival React · Cartel y Agenda</h1> 
+      <p>
+        Conciertos mostrados: <strong>{totalDisponibles}</strong> | En tu agenda:{" "}
+        <strong>{totalAgenda}</strong> ({totalMinutos} min)
+      </p>
     </header>
   );
 }

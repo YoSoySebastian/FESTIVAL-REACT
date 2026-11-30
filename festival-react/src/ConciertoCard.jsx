@@ -1,14 +1,37 @@
-/* 
-  ConciertoCard: recibe los datos del concierto por props y muestra una tarjeta con un botón de prueba.
-*/
+import { hora, duracion } from "./utils/agenda";
 
-export default function ConciertoCard({ artista, genero, horario, onProbar }) {
+export default function ConciertoCard({ concierto, enAgenda, onAgregar, onQuitar }) {
   return (
-    <article className="tarjeta">
-      <h2>{artista}</h2>
-      <p><strong>Género:</strong> {genero}</p>
-      <p><strong>Horario:</strong> {horario}</p>
-      <button onClick={onProbar}>Probar evento</button>
+    <article
+      style={{
+        border: "1px solid #ddd",
+        borderRadius: "8px",
+        padding: "1rem",
+        marginBottom: "0.75rem",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+      }}
+    >
+      <div>
+        <h3 style={{ margin: "0 0 0.25rem 0" }}>
+          #{concierto.id} · {concierto.artista}
+        </h3>
+        <p style={{ margin: 0, fontSize: "0.9rem" }}>
+          Género: <strong>{concierto.genero}</strong> · Escenario: {concierto.escenario}
+        </p>
+        <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.9rem" }}>
+          Horario: {hora(concierto.inicio)} - {hora(concierto.fin)} ({duracion(concierto)} min)
+        </p>
+      </div>
+
+      <div>
+        {enAgenda ? (
+          <button onClick={() => onQuitar(concierto.id)}>Quitar de agenda</button>
+        ) : (
+          <button onClick={() => onAgregar(concierto)}>Añadir a agenda</button>
+        )}
+      </div>
     </article>
   );
 }

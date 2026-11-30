@@ -31,3 +31,16 @@
 .tarjeta button:hover {
   background-color: #535bf2;
 }
+
+.contador-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.contador {
+  margin: 0;
+  font-weight: bold;
+}
